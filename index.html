@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SplitEasy — Created by Bhavesh Bhardwaj</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 20px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 520px; background: #1e293b; border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; color: #38bdf8; }
+    .creator {
+      display: inline-block;
+      margin: 0 0 14px;
+      padding: 4px 10px;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      letter-spacing: 0.3px;
+    }
+    p.sub { margin: 0 0 20px; font-size: 0.9rem; color: #94a3b8; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; }
+    button { padding: 10px 14px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; background: #0284c7; color: #fff; }
+    button:hover { background: #0369a1; }
+    button.danger { background: #ef4444; padding: 6px 10px; font-size: 0.8rem; }
+    button.whatsapp { width: 100%; background: #16a34a; margin-top: 14px; padding: 12px; font-size: 1rem; }
+    button.whatsapp:hover { background: #15803d; }
+    .list { margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
+    .item { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; }
+    .summary { background: #0f172a; padding: 14px; border-radius: 10px; border: 1px solid #38bdf8; margin-top: 16px; }
+    .summary h3 { margin: 0 0 8px; font-size: 1rem; color: #38bdf8; }
+    .settle-line { margin: 6px 0; font-size: 0.95rem; }
+    .stats { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 10px; border-bottom: 1px solid #334155; padding-bottom: 8px; }
+    .empty { color: #64748b; font-size: 0.9rem; text-align: center; padding: 10px; }
+    .footer { text-align: center; font-size: 0.78rem; color: #64748b; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💸 SplitEasy</h1>
+    <div class="creator">Created by Bhavesh Bhardwaj</div>
+    <p class="sub">Trip, flat, ya dosto ka kharcha — seedha hisaab & WhatsApp share.</p>
+
+    <div class="row">
+      <input type="text" id="nameInput" placeholder="Naam (e.g. Rahul)" />
+      <input type="number" id="amountInput" placeholder="Kitne ₹ diye?" min="0" />
+      <button onclick="addPerson()">Add</button>
+    </div>
+
+    <div class="list" id="peopleList">
+      <div class="empty">Abhi koi entry nahi hai. Upar naam aur amount add karo.</div>
+    </div>
+
+    <div class="summary" id="summaryBox" style="display:none;">
+      <h3>📊 Final Hisaab</h3>
+      <div class="stats" id="statsText"></div>
+      <div id="settlementList"></div>
+      <button class="whatsapp" onclick="copyForWhatsApp()">📋 Copy WhatsApp Summary</button>
+    </div>
+
+    <div class="footer">100% browser-based • Koi data kahin save ya send nahi hota</div>
+  </div>
+
+  <script>
+    let people = [];
+    let lastSummaryText = "";
+
+    function addPerson() {
+      const name = document.getElementById("nameInput").value.trim();
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      if (!name || isNaN(amount) || amount < 0) {
+        alert("Please sahi naam aur amount daalein.");
+        return;
+      }
+      const existing = people.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.paid += amount;
+      } else {
+        people.push({ name, paid: amount });
+      }
+      document.getElementById("nameInput").value = "";
+      document.getElementById("amountInput").value = "";
+      document.getElementById("nameInput").focus();
+      render();
+    }
+
+    function removePerson(index) {
+      people.splice(index, 1);
+      render();
+    }
+
+    function render() {
+      const listEl = document.getElementById("peopleList");
+      const summaryBox = document.getElementById("summaryBox");
+
+      if (people.length === 0) {
+        listEl.innerHTML = '<div class="empty">Abhi koi entry nahi hai. Upar naam aur amount add karo.</div>';
+        summaryBox.style.display = "none";
+        return;
+      }
+
+      listEl.innerHTML = people.map((p, i) => `
+        <div class="item">
+          <span><strong>${p.name}</strong> ne diye: ₹${p.paid.toFixed(2)}</span>
+          <button class="danger" onclick="removePerson(${i})">Hatao</button>
+        </div>
+      `).join("");
+
+      if (people.length < 2) {
+        summaryBox.style.display = "none";
+        return;
+      }
+
+      const total = people.reduce((sum, p) => sum + p.paid, 0);
+      const share = total / people.length;
+
+      document.getElementById("statsText").innerHTML =
+        `Total Kharcha: <strong>₹${total.toFixed(2)}</strong> &nbsp;|&nbsp; Per Person: <strong>₹${share.toFixed(2)}</strong>`;
+
+      const debtors = [];
+      const creditors = [];
+
+      people.forEach(p => {
+        const diff = p.paid - share;
+        if (diff < -0.01) debtors.push({ name: p.name, amount: -diff });
+        else if (diff > 0.01) creditors.push({ name: p.name, amount: diff });
+      });
+
+      let lines = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].amount, creditors[j].amount);
+        lines.push(`${debtors[i].name} → ${creditors[j].name}: ₹${pay.toFixed(2)}`);
+        debtors[i].amount -= pay;
+        creditors[j].amount -= pay;
+        if (debtors[i].amount < 0.01) i++;
+        if (creditors[j].amount < 0.01) j++;
+      }
+
+      const settleEl = document.getElementById("settlementList");
+      if (lines.length === 0) {
+        settleEl.innerHTML = '<div class="settle-line">✅ Sab barabar hai! Kisi ko kuch nahi dena.</div>';
+        lastSummaryText = `💸 *SplitEasy Hisaab*\nTotal: ₹${total.toFixed(2)} | Per Person: ₹${share.toFixed(2)}\n✅ Sab barabar hai!`;
+      } else {
+        settleEl.innerHTML = lines.map(l => `<div class="settle-line">👉 ${l}</div>`).join("");
+        lastSummaryText = `💸 *SplitEasy Hisaab*\nTotal: ₹${total.toFixed(2)} | Per Person: ₹${share.toFixed(2)}\n\n` + lines.map(l => `• ${l}`).join("\n");
+      }
+
+      summaryBox.style.display = "block";
+    }
+
+    function copyForWhatsApp() {
+      navigator.clipboard.writeText(lastSummaryText).then(() => {
+        alert("WhatsApp summary copy ho gayi! Ab seedha group mein paste kar do.");
+      });
+    }
+  </script>
+</body>
+</html>
